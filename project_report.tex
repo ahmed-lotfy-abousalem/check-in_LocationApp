@@ -1,0 +1,902 @@
+% Check-In Logger Project Report
+% Compile with pdflatex or XeLaTeX
+
+\documentclass[12pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+% Colors for code listings
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Code listing style
+\lstdefinestyle{dartStyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Java
+}
+\lstset{style=dartStyle}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Check-In Logger App}
+\lhead{Mobile Programming}
+\rfoot{Page \thepage}
+
+% Title formatting
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{blue!60!black}}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{blue!40!black}}{\thesubsection}{1em}{}
+
+\begin{document}
+
+% Title Page
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries Check-In Logger Application\par}
+    \vspace{1cm}
+    {\Large Lab Assessment 2\par}
+    \vspace{2cm}
+    
+    % PLACEHOLDER FOR STUDENT INFO
+    {\Large
+    \textbf{Student Name:} Ahmed Lotfy Abousalem\\[0.5cm]
+    \textbf{Student ID:} 21P0332\\[0.5cm]
+    }
+    
+    \vspace{2cm}
+    
+    % PLACEHOLDER FOR LOGO/UNIVERSITY
+    % \includegraphics[width=0.3\textwidth]{university_logo.png}
+    
+    \vfill
+    
+    {\large Department of Computer Science\\
+    [UNIVERSITY NAME]\\[0.5cm]
+    \today\par}
+\end{titlepage}
+
+% Table of Contents
+\tableofcontents
+\newpage
+
+% Abstract
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+This report presents the development of a Check-In Logger mobile application built using Flutter framework and Firebase backend services. The application allows users to authenticate, create check-ins for locations they visit, and manage their location history. The app integrates GPS location services, geocoding capabilities, and real-time database synchronization through Firebase Firestore. Key features include Firebase Authentication, current location detection, manual address input, and a custom-designed user interface with unique visual elements.
+
+\textbf{Keywords:} Flutter, Firebase, Mobile Development, Location Services, Geocoding, Cross-Platform
+
+\newpage
+
+% Introduction
+\section{Introduction}
+
+\subsection{Project Overview}
+The Check-In Logger is a cross-platform mobile application designed to help users track and manage locations they visit or plan to visit. Built with Flutter, the application provides a seamless experience across both Android and iOS platforms while leveraging Firebase's cloud services for authentication and data storage.
+
+\subsection{Motivation}
+Location tracking and check-in applications have become increasingly popular for personal organization, travel planning, and memory preservation. This project aims to create an intuitive solution that combines modern mobile development practices with cloud-based backend services.
+
+\subsection{Objectives}
+\begin{itemize}[leftmargin=*]
+    \item Implement secure user authentication using Firebase Auth
+    \item Integrate GPS location services with proper permission handling
+    \item Provide both automatic (GPS) and manual (address input) location capture
+    \item Store and retrieve user-specific check-ins using Firestore
+    \item Design a unique, visually appealing user interface
+    \item Implement proper error handling and user feedback mechanisms
+\end{itemize}
+
+\newpage
+
+% System Requirements
+\section{System Requirements and Technologies}
+
+\subsection{Development Environment}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Framework:} Flutter SDK 3.9.2+
+    \item \textbf{Language:} Dart
+    \item \textbf{IDE:} Visual Studio Code / Android Studio
+    \item \textbf{Version Control:} Git
+\end{itemize}
+
+\subsection{Firebase Services}
+\begin{itemize}[leftmargin=*]
+    \item Firebase Authentication (Email/Password)
+    \item Cloud Firestore (NoSQL Database)
+    \item Firebase Core
+\end{itemize}
+
+\subsection{Key Dependencies}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{6cm}|}
+\hline
+\textbf{Package} & \textbf{Version} & \textbf{Purpose} \\ \hline
+firebase\_core & 3.15.2+ & Firebase initialization \\ \hline
+firebase\_auth & 5.7.0+ & User authentication \\ \hline
+cloud\_firestore & 5.6.12+ & Database operations \\ \hline
+geolocator & 14.0.2+ & GPS location services \\ \hline
+geocoding & 2.0.5+ & Address $\leftrightarrow$ coordinates conversion \\ \hline
+permission\_handler & 12.0.1+ & Runtime permissions \\ \hline
+\end{tabular}
+\caption{Main project dependencies}
+\end{table}
+
+\subsection{Target Platforms}
+\begin{itemize}[leftmargin=*]
+    \item Android (API 21+)
+    \item iOS (iOS 11.0+)
+\end{itemize}
+
+\newpage
+
+% Architecture
+\section{Application Architecture}
+
+\subsection{Project Structure}
+The application follows a clean architecture pattern with separation of concerns:
+
+\begin{lstlisting}[language=bash, caption=Project Directory Structure]
+lib/
+├── main.dart                    # App entry point
+├── firebase_options.dart        # Firebase configuration
+├── models/
+│   └── checkin.dart            # Check-in data model
+├── services/
+│   ├── auth_service.dart       # Authentication logic
+│   └── location_service.dart   # Location services
+└── screens/
+    ├── login_screen.dart       # Login/Register UI
+    ├── checkin_list_screen.dart # Check-ins list
+    ├── add_checkin_screen.dart  # Add new check-in
+    └── checkin_detail_screen.dart # Check-in details
+\end{lstlisting}
+
+\subsection{Design Patterns}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Service Layer Pattern:} Business logic separated into service classes
+    \item \textbf{Model-View Pattern:} Data models separated from UI
+    \item \textbf{Singleton Pattern:} Firebase instances managed centrally
+    \item \textbf{Stream Pattern:} Real-time data updates using StreamBuilder
+\end{itemize}
+
+\subsection{Data Flow}
+\begin{enumerate}
+    \item User authenticates via Firebase Auth
+    \item App navigates based on authentication state
+    \item User creates check-in with location data
+    \item Check-in saved to Firestore under user's collection
+    \item Real-time updates reflected in UI via StreamBuilder
+\end{enumerate}
+
+\newpage
+
+% Implementation Details
+\section{Implementation Details}
+
+\subsection{Firebase Authentication}
+
+The authentication system supports email/password login and registration with comprehensive error handling.
+
+\begin{lstlisting}[caption=Authentication Service Implementation, language=Java]
+class AuthService {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Get current user
+  User? get currentUser => _auth.currentUser;
+
+  // Stream of auth changes
+  Stream<User?> get authStateChanges => _auth.authStateChanges();
+
+  // Sign in with email and password
+  Future<User?> signIn(String email, String password) async {
+    try {
+      UserCredential result = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return result.user;
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  // Register with email and password
+  Future<User?> register(String email, String password) async {
+    try {
+      UserCredential result = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      return result.user;
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+}
+\end{lstlisting}
+
+\subsection{Firestore Database Structure}
+
+The database uses a hierarchical structure with user-specific subcollections:
+
+\begin{verbatim}
+users/
+  {userId}/
+    checkins/
+      {checkInId}/
+        - title: String
+        - note: String
+        - latitude: double
+        - longitude: double
+        - address: String
+        - createdAt: Timestamp
+\end{verbatim}
+
+% PLACEHOLDER FOR FIRESTORE SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.9\textwidth]{firestore_structure.png}
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}[SCREENSHOT: Firestore Database Structure]\vspace{2cm}}}
+\caption{Firestore database structure showing user collections}
+\label{fig:firestore}
+\end{figure}
+
+\newpage
+
+\subsection{Location Services}
+
+The location service handles GPS positioning, geocoding, and permission management:
+
+\begin{lstlisting}[caption=Location Service with Error Handling, language=Java]
+Future<Position?> getCurrentLocation() async {
+  try {
+    // Check if location services are enabled
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw Exception('Location services are disabled.');
+    }
+
+    // Check permission
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission denied.');
+      }
+    }
+
+    // Get position with timeout
+    Position position = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+      timeLimit: const Duration(seconds: 15),
+    );
+    return position;
+  } on TimeoutException {
+    throw Exception('Location request timed out.');
+  } catch (e) {
+    rethrow;
+  }
+}
+\end{lstlisting}
+
+\subsection{Data Model}
+
+The CheckIn model provides serialization for Firestore:
+
+\begin{lstlisting}[caption=CheckIn Data Model, language=Java]
+class CheckIn {
+  final String id;
+  final String title;
+  final String note;
+  final double latitude;
+  final double longitude;
+  final String address;
+  final DateTime createdAt;
+
+  CheckIn({
+    required this.id,
+    required this.title,
+    required this.note,
+    required this.latitude,
+    required this.longitude,
+    required this.address,
+    required this.createdAt,
+  });
+
+  // Convert to Firestore Map
+  Map<String, dynamic> toMap() {
+    return {
+      'title': title,
+      'note': note,
+      'latitude': latitude,
+      'longitude': longitude,
+      'address': address,
+      'createdAt': Timestamp.fromDate(createdAt),
+    };
+  }
+
+  // Create from Firestore Document
+  factory CheckIn.fromFirestore(DocumentSnapshot doc) {
+    Map data = doc.data() as Map<String, dynamic>;
+    return CheckIn(
+      id: doc.id,
+      title: data['title'] ?? '',
+      note: data['note'] ?? '',
+      latitude: data['latitude']?.toDouble() ?? 0.0,
+      longitude: data['longitude']?.toDouble() ?? 0.0,
+      address: data['address'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    );
+  }
+}
+\end{lstlisting}
+
+\newpage
+
+% Features
+\section{Key Features}
+
+\subsection{User Authentication}
+\begin{itemize}[leftmargin=*]
+    \item Email and password-based registration
+    \item Secure login with Firebase Authentication
+    \item Form validation (email format, password length)
+    \item Error handling with user-friendly messages
+    \item Persistent login state
+    \item Logout functionality
+\end{itemize}
+
+% PLACEHOLDER FOR LOGIN SCREENSHOT
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.45\textwidth}
+    % \includegraphics[width=\textwidth]{login_screen.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[SCREENSHOT: Login Screen]\vspace{3cm}}}
+    \caption{Login interface}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.45\textwidth}
+    % \includegraphics[width=\textwidth]{register_screen.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[SCREENSHOT: Register Screen]\vspace{3cm}}}
+    \caption{Registration interface}
+\end{subfigure}
+\caption{Authentication screens}
+\end{figure}
+
+\subsection{Check-In Management}
+\begin{itemize}[leftmargin=*]
+    \item Create new check-ins with title and notes
+    \item Real-time list of all user check-ins
+    \item View detailed information for each check-in
+    \item Delete check-ins with confirmation dialog
+    \item Automatic sorting by creation date (newest first)
+\end{itemize}
+
+% PLACEHOLDER FOR CHECK-IN LIST SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.6\textwidth]{checkin_list.png}
+\fbox{\parbox{0.6\textwidth}{\centering\vspace{4cm}[SCREENSHOT: Check-In List Screen]\vspace{4cm}}}
+\caption{Check-in list with custom card design}
+\end{figure}
+
+\newpage
+
+\subsection{Location Integration}
+
+\subsubsection{Option A: Current Location (GPS)}
+\begin{itemize}[leftmargin=*]
+    \item Automatic GPS coordinate capture
+    \item Permission request handling
+    \item Reverse geocoding to convert coordinates to address
+    \item 15-second timeout for location requests
+    \item Error messages for disabled services or denied permissions
+\end{itemize}
+
+\subsubsection{Option B: Manual Address Input}
+\begin{itemize}[leftmargin=*]
+    \item Text-based address input
+    \item Forward geocoding to convert address to coordinates
+    \item Validation for empty addresses
+    \item Error handling for invalid addresses
+\end{itemize}
+
+% PLACEHOLDER FOR ADD CHECK-IN SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.6\textwidth]{add_checkin_screen.png}
+\fbox{\parbox{0.6\textwidth}{\centering\vspace{4cm}[SCREENSHOT: Add Check-In Screen]\vspace{4cm}}}
+\caption{Add check-in screen with dual location options}
+\end{figure}
+
+\subsection{Custom User Interface}
+\begin{itemize}[leftmargin=*]
+    \item Gradient backgrounds across all screens
+    \item Asymmetric border radii for unique card shapes
+    \item Custom wave-clipped container on login screen
+    \item Burgundy color theme (\#A8254E primary color)
+    \item Alternating card designs in list view
+    \item Floating action button with custom gradient
+    \item Loading indicators during async operations
+    \item SnackBar notifications for user feedback
+\end{itemize}
+
+% PLACEHOLDER FOR DETAIL SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.6\textwidth]{checkin_detail.png}
+\fbox{\parbox{0.6\textwidth}{\centering\vspace{4cm}[SCREENSHOT: Check-In Detail Screen]\vspace{4cm}}}
+\caption{Check-in detail screen showing all information}
+\end{figure}
+
+\newpage
+
+% Validation and Error Handling
+\section{Validation and Error Handling}
+
+\subsection{Form Validation}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|p{8cm}|}
+\hline
+\textbf{Field} & \textbf{Validation Rules} \\ \hline
+Email & Required, valid email format (regex) \\ \hline
+Password & Required, minimum 6 characters \\ \hline
+Title & Required field \\ \hline
+Note & Required field \\ \hline
+Address & Non-empty string for manual input \\ \hline
+\end{tabular}
+\caption{Form validation rules}
+\end{table}
+
+\subsection{Error Handling Strategies}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Firebase Auth Errors:} Specific messages for each error code
+    \item \textbf{Location Errors:} Permission denied, service disabled, timeout
+    \item \textbf{Geocoding Errors:} Invalid address, no results found
+    \item \textbf{Network Errors:} Firestore connection issues
+    \item \textbf{User Feedback:} SnackBar notifications and inline error messages
+\end{itemize}
+
+\subsection{Permission Handling}
+The application properly requests and handles location permissions:
+\begin{enumerate}
+    \item Check if location services are enabled
+    \item Check current permission status
+    \item Request permission if denied
+    \item Handle permanently denied permissions
+    \item Provide alternative (manual address input)
+\end{enumerate}
+
+\newpage
+
+% Custom UI Components
+\section{Custom UI Components}
+
+\subsection{WaveClipper - Custom Shape}
+A custom clipper creates wave-shaped borders for the login form container:
+
+\begin{lstlisting}[caption=Custom Wave Clipper Implementation, language=Java]
+class WaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    var path = Path();
+    
+    // Start from top left with wave
+    path.lineTo(0, 40);
+    
+    // Top wave curve
+    path.quadraticBezierTo(
+      size.width * 0.25, 0,
+      size.width * 0.5, 20,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.75, 40,
+      size.width, 20,
+    );
+    
+    // Right side
+    path.lineTo(size.width, size.height - 40);
+    
+    // Bottom wave curve
+    path.quadraticBezierTo(
+      size.width * 0.75, size.height,
+      size.width * 0.5, size.height - 20,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.25, size.height - 40,
+      0, size.height - 20,
+    );
+    
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+}
+\end{lstlisting}
+
+The WaveClipper creates smooth quadratic Bézier curves at the top and bottom edges, providing a unique visual element that distinguishes the app from standard rectangular designs.
+
+\newpage
+
+% Firebase Configuration
+\section{Firebase Configuration}
+
+\subsection{Setup Process}
+\begin{enumerate}
+    \item Create Firebase project in Firebase Console
+    \item Register Android and iOS apps
+    \item Download configuration files:
+    \begin{itemize}
+        \item \texttt{google-services.json} for Android
+        \item \texttt{GoogleService-Info.plist} for iOS
+    \end{itemize}
+    \item Run FlutterFire CLI configuration
+    \item Enable Authentication (Email/Password provider)
+    \item Create Firestore database
+    \item Set security rules for user-specific data
+\end{enumerate}
+
+\subsection{Firestore Security Rules}
+\begin{lstlisting}[language=JavaScript, caption=Firestore Security Rules]
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can only access their own check-ins
+    match /users/{userId}/checkins/{checkin} {
+      allow read, write: if request.auth != null 
+                         && request.auth.uid == userId;
+    }
+  }
+}
+\end{lstlisting}
+
+% PLACEHOLDER FOR FIREBASE CONSOLE SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.9\textwidth]{firebase_console.png}
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{3cm}[SCREENSHOT: Firebase Console Overview]\vspace{3cm}}}
+\caption{Firebase Console showing project configuration}
+\end{figure}
+
+% PLACEHOLDER FOR FIREBASE AUTH SCREENSHOT
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.9\textwidth]{firebase_auth_users.png}
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{3cm}[SCREENSHOT: Firebase Authentication Users]\vspace{3cm}}}
+\caption{Firebase Authentication showing registered users}
+\end{figure}
+
+\newpage
+
+% Testing
+\section{Testing and Validation}
+
+\subsection{Testing Approach}
+\begin{itemize}[leftmargin=*]
+    \item Manual testing on Android emulator
+    \item Real device testing (Android)
+    \item Form validation testing
+    \item Error scenario testing
+    \item Permission flow testing
+\end{itemize}
+
+\subsection{Test Cases}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{1cm}|p{4cm}|p{4cm}|p{2cm}|}
+\hline
+\textbf{ID} & \textbf{Test Case} & \textbf{Expected Result} & \textbf{Status} \\ \hline
+TC-01 & Register with valid email/password & User created successfully & Pass \\ \hline
+TC-02 & Login with valid credentials & Navigate to check-in list & Pass \\ \hline
+TC-03 & Login with invalid credentials & Show error message & Pass \\ \hline
+TC-04 & Add check-in with GPS location & Location captured and saved & Pass \\ \hline
+TC-05 & Add check-in with manual address & Address geocoded and saved & Pass \\ \hline
+TC-06 & Delete check-in & Confirmation dialog, then deleted & Pass \\ \hline
+TC-07 & Location permission denied & Show error, offer manual input & Pass \\ \hline
+TC-08 & GPS timeout (emulator) & Show timeout message & Pass \\ \hline
+TC-09 & Invalid email format & Show validation error & Pass \\ \hline
+TC-10 & Password less than 6 chars & Show validation error & Pass \\ \hline
+\end{tabular}
+\caption{Test cases and results}
+\end{table}
+
+\subsection{Known Issues and Limitations}
+\begin{itemize}[leftmargin=*]
+    \item Emulator requires manual location setting in Extended Controls
+    \item Geocoding may timeout on slow network connections
+    \item No offline mode (requires internet for Firestore)
+    \item Limited to email/password authentication (no social login)
+\end{itemize}
+
+\newpage
+
+% Challenges and Solutions
+\section{Challenges and Solutions}
+
+\subsection{Location Service Crashes}
+\textbf{Challenge:} App crashed when attempting to get current location on emulator.
+
+\textbf{Solution:} 
+\begin{itemize}
+    \item Added location service enabled check
+    \item Implemented proper permission handling
+    \item Added 15-second timeout to prevent infinite waiting
+    \item Provided fallback option (manual address input)
+\end{itemize}
+
+\subsection{UI Overflow Issues}
+\textbf{Challenge:} Bottom overflow errors in check-in list cards.
+
+\textbf{Solution:}
+\begin{itemize}
+    \item Replaced fixed height with \texttt{ClipRRect} and \texttt{constraints}
+    \item Used \texttt{mainAxisSize: MainAxisSize.min} on Column
+    \item Adjusted padding to prevent content overflow
+\end{itemize}
+
+\subsection{Navigation Bar Consistency}
+\textbf{Challenge:} Standard AppBar didn't match custom UI design.
+
+\textbf{Solution:}
+\begin{itemize}
+    \item Created custom app bar containers with gradients
+    \item Maintained consistent design across all screens
+    \item Used SafeArea to prevent system UI overlap
+\end{itemize}
+
+\newpage
+
+% Application Screenshots
+\section{Application Screenshots}
+
+% PLACEHOLDER FOR COMPREHENSIVE SCREENSHOTS
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen1.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[Login]\vspace{3cm}}}
+    \caption{Login Screen}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen2.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[List]\vspace{3cm}}}
+    \caption{Check-In List}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen3.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[Add]\vspace{3cm}}}
+    \caption{Add Check-In}
+\end{subfigure}
+
+\vspace{1cm}
+
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen4.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[Detail]\vspace{3cm}}}
+    \caption{Check-In Detail}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen5.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[GPS]\vspace{3cm}}}
+    \caption{GPS Location Capture}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.3\textwidth}
+    % \includegraphics[width=\textwidth]{screen6.png}
+    \fbox{\parbox{\textwidth}{\centering\vspace{3cm}[Delete]\vspace{3cm}}}
+    \caption{Delete Confirmation}
+\end{subfigure}
+\caption{Application screenshots showing main features}
+\end{figure}
+
+% PLACEHOLDER FOR ADDITIONAL SCREENSHOTS
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.7\textwidth]{error_handling.png}
+\fbox{\parbox{0.7\textwidth}{\centering\vspace{3cm}[SCREENSHOT: Error Handling Examples]\vspace{3cm}}}
+\caption{Error handling and validation messages}
+\end{figure}
+
+\newpage
+
+% Code Statistics
+\section{Code Statistics}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Metric} & \textbf{Count} \\ \hline
+Total Lines of Code & $\sim$1,200 \\ \hline
+Dart Files & 9 \\ \hline
+Screens & 4 \\ \hline
+Services & 2 \\ \hline
+Models & 1 \\ \hline
+Custom Widgets & 1 (WaveClipper) \\ \hline
+Firebase Collections & 1 (users) \\ \hline
+Dependencies & 12+ \\ \hline
+\end{tabular}
+\caption{Project code statistics}
+\end{table}
+
+\section{Future Enhancements}
+
+\subsection{Potential Features}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Social Login:} Google and Facebook authentication
+    \item \textbf{Photo Attachments:} Add photos to check-ins using Firebase Storage
+    \item \textbf{Map Integration:} Display check-ins on interactive map
+    \item \textbf{Offline Mode:} Cache data for offline viewing
+    \item \textbf{Search and Filter:} Search check-ins by title or location
+    \item \textbf{Categories:} Organize check-ins by categories (work, leisure, etc.)
+    \item \textbf{Export Feature:} Export check-in history as PDF or CSV
+    \item \textbf{Sharing:} Share check-ins with friends
+    \item \textbf{Statistics:} Visualize check-in patterns and most visited places
+\end{itemize}
+
+\subsection{Technical Improvements}
+\begin{itemize}[leftmargin=*]
+    \item Implement unit and integration tests
+    \item Add state management (Provider/Riverpod)
+    \item Optimize performance with pagination
+    \item Add analytics tracking
+    \item Implement push notifications
+    \item Localization for multiple languages
+\end{itemize}
+
+\newpage
+
+% Conclusion
+\section{Conclusion}
+
+This project successfully demonstrates the development of a fully functional cross-platform mobile application using Flutter and Firebase. The Check-In Logger app integrates multiple complex features including authentication, real-time database operations, GPS location services, and geocoding capabilities.
+
+\subsection{Learning Outcomes}
+Through this project, the following skills were developed:
+\begin{itemize}[leftmargin=*]
+    \item Flutter framework and Dart programming language
+    \item Firebase Authentication and Firestore integration
+    \item Mobile location services and permission handling
+    \item Async programming and error handling
+    \item Custom UI design and widget creation
+    \item Real-time data synchronization
+    \item Cross-platform mobile development best practices
+\end{itemize}
+
+\subsection{Project Success Criteria}
+The application successfully meets all requirements:
+\begin{itemize}[leftmargin=*]
+    \item[\checkmark] Firebase Authentication implemented with proper error handling
+    \item[\checkmark] Firestore integration with user-specific data storage
+    \item[\checkmark] GPS location integration with permission handling
+    \item[\checkmark] Manual address input with geocoding
+    \item[\checkmark] Clear navigation between screens
+    \item[\checkmark] Comprehensive form validation
+    \item[\checkmark] Custom, unique UI design
+    \item[\checkmark] Proper code structure and organization
+\end{itemize}
+
+\subsection{Final Remarks}
+The Check-In Logger application demonstrates practical implementation of modern mobile development technologies and best practices. The project provides a solid foundation for future enhancements and serves as a comprehensive example of Flutter-Firebase integration.
+
+\newpage
+
+% References
+\section*{References}
+\addcontentsline{toc}{section}{References}
+
+\begin{enumerate}
+    \item Flutter Documentation. (2024). \textit{Flutter - Build apps for any screen}. Retrieved from \url{https://flutter.dev/docs}
+    
+    \item Firebase. (2024). \textit{Firebase Documentation}. Google. Retrieved from \url{https://firebase.google.com/docs}
+    
+    \item Dart Team. (2024). \textit{Dart Programming Language}. Retrieved from \url{https://dart.dev/guides}
+    
+    \item Geolocator Package. (2024). \textit{Flutter Geolocator Plugin}. Retrieved from \url{https://pub.dev/packages/geolocator}
+    
+    \item Geocoding Package. (2024). \textit{Flutter Geocoding Plugin}. Retrieved from \url{https://pub.dev/packages/geocoding}
+    
+    \item Firebase Auth Package. (2024). \textit{FlutterFire Authentication}. Retrieved from \url{https://pub.dev/packages/firebase_auth}
+    
+    \item Cloud Firestore Package. (2024). \textit{FlutterFire Firestore}. Retrieved from \url{https://pub.dev/packages/cloud_firestore}
+    
+    \item Material Design. (2024). \textit{Material Design 3}. Google. Retrieved from \url{https://m3.material.io/}
+\end{enumerate}
+
+\newpage
+
+% Appendices
+\appendix
+
+\section{Installation Guide}
+
+\subsection{Prerequisites}
+\begin{enumerate}
+    \item Install Flutter SDK (version 3.9.2 or higher)
+    \item Install Android Studio or Xcode
+    \item Set up Firebase project
+    \item Configure development environment
+\end{enumerate}
+
+\subsection{Setup Steps}
+\begin{lstlisting}[language=bash, caption=Installation Commands]
+# Clone repository
+git clone <repository-url>
+cd newapp
+
+# Install dependencies
+flutter pub get
+
+# Run FlutterFire configuration
+flutterfire configure
+
+# Run the app
+flutter run
+\end{lstlisting}
+
+\section{Firebase Configuration Files}
+
+\subsection{Android Configuration}
+Place \texttt{google-services.json} in \texttt{android/app/} directory.
+
+\subsection{iOS Configuration}
+Place \texttt{GoogleService-Info.plist} in \texttt{ios/Runner/} directory.
+
+\section{Source Code Repository}
+
+The complete source code for this project is available at:
+\begin{center}
+\texttt{[GITHUB REPOSITORY URL]}
+\end{center}
+
+\vspace{2cm}
+
+\begin{center}
+\Large
+--- End of Report ---
+\end{center}
+
+\end{document}

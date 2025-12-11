@@ -1,0 +1,13 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "dummy-6acfe",
+          "appId": "1:116315262580:android:1cc40abbce2ddd945c8b21",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    }
+  }
+}
